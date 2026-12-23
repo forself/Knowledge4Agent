@@ -804,10 +804,10 @@
     // A high semantic score for two monetary fields does not make their amounts
     // interchangeable. Require the requested field in the actual cited excerpt.
     const deposit = /押金|保證金|保证金|擔保金|担保金|敷金|\bdeposits?\b/i;
-    const taxAmount = /稅額|税額|稅金|税金|税额|稅额|消費税額|消费税额|\b(?:tax|vat)\s+amount\b|\bamount of (?:the )?(?:tax|vat)\b/i;
+    const taxAmount = /[稅税](?:[額额]|金(?![額额]))|\b(?:tax|vat)\s+amount\b|\bamount of (?:the )?(?:tax|vat)\b/i;
     const wantsDeposit = deposit.test(fold(question));
     const wantsTaxAmount = taxAmount.test(fold(question));
-    const taxLabel = /消費税|消費稅|消费税|\b(?:tax|vat)\s*(?:[:=$£€¥\d]|(?:is|was|paid|due|charged|payable)\b)/i;
+    const taxLabel = /消費税|消費稅|消费税|\b(?:tax|vat)\s*(?:[:=$£€¥\d]|(?:is|was)\s+(?:[a-z]{3}\s*)?[$£€¥\d]|(?:paid|due|charged|payable)\b)/i;
     const number = /[\p{N}零一二三四五六七八九十百千萬億壹貳參肆伍陸柒捌玖拾佰仟]/u;
     const mode = {embedding:!!models?.active('embedding'), reranker:!!models?.active('reranker')};
     const useModels = mode.embedding || mode.reranker;
