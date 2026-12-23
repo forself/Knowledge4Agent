@@ -56,7 +56,7 @@ const page = await ctx.newPage();
 page.setDefaultTimeout(30000);
 const report = {pass:false,channel,browser:browser.version(),offline:local,width,touch,model:!!pack,
   blocked:[],network:[],errors:[],cases:[],timingsMs:{}};
-const localPaths = ['','index.html','app.css','app.js','knowledge.js','model.js','models/catalog.js','models/panel.css','models/connection.css','models/providers.js','models/connection.js','models/manager.js','models/panel.js','vendor/bricks.js',
+const localPaths = ['','index.html','app.css','app.js','knowledge.js','model.js','models/retrieval.js','models/catalog.js','models/panel.css','models/connection.css','models/providers.js','models/connection.js','models/manager.js','models/panel.js','vendor/bricks.js',
   'vendor/theme.css','vendor/buttons.css','vendor/cards.css','vendor/palette.css','vendor/pdfjs.js','../portable/pdfjs.js'];
 const allowed = new Set(localPaths.map(name=>new URL(name,site).href));
 allowed.add(site.href.split('#')[0]);

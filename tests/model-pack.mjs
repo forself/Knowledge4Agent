@@ -7,7 +7,8 @@ import {fileURLToPath} from 'node:url';
 import JSZip from 'jszip';
 process.chdir(fileURLToPath(new URL('../',import.meta.url)));
 const file='dist/Knowledge4Agent-Qwen.zip';
-const pin=JSON.parse(fs.readFileSync('scripts/legacy-pin.json','utf8'));
+const catalog=fs.readFileSync('models/catalog.js','utf8');
+const pin=JSON.parse(catalog.slice(catalog.indexOf('['),catalog.lastIndexOf(']')+1)).find(m=>m.id==='qwen-05');
 const hash=b=>createHash('sha256').update(b).digest('hex');
 {
   const raw=fs.readFileSync(file);
@@ -16,9 +17,12 @@ const hash=b=>createHash('sha256').update(b).digest('hex');
   const manifest=JSON.parse(await zip.file('manifest.json').async('string'));
   for(const [name,entry] of Object.entries(manifest.entries)){
     assert.equal(hash(await zip.file(name).async('nodebuffer')),entry.sha256,name);
-    if(name.startsWith('model-notices/'))assert.equal(entry.sha256,hash(fs.readFileSync(name)));
+    if(name.startsWith('model-notices/')){
+      const local=name==='model-notices/README.md'?'models/model-notices/Qwen-original.md':'models/'+name;
+      assert.equal(entry.sha256,hash(fs.readFileSync(local)));
+    }
   }
-  for(const name of fs.readdirSync('model-notices'))assert.ok(manifest.entries['model-notices/'+name]);
+  for(const name of Object.keys(JSON.parse(fs.readFileSync('models/model-notices/sources.json'))))assert.ok(manifest.entries['model-notices/'+name]);
   assert.equal(hash(raw.subarray(...pin.weights)),pin.modelSHA);
   assert.equal(hash(raw.subarray(...pin.worker)),pin.workerSHA);
   assert.equal(hash(raw.subarray(...pin.wasm)),pin.wasmSHA);

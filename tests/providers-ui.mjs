@@ -28,7 +28,7 @@ const report={pass:false,channel,browser:browser.version(),offline:local,touch,w
   cases:[],errors:[],blocked:[],network:[],submitted:[]};
 page.setDefaultTimeout(25000);
 const assets=['','index.html','app.css','knowledge.js','model.js','app.js','vendor/bricks.js',
-  'vendor/theme.css','vendor/cards.css','vendor/palette.css','vendor/buttons.css','models/catalog.js',
+  'vendor/theme.css','vendor/cards.css','vendor/palette.css','vendor/buttons.css','models/retrieval.js','models/catalog.js',
   'models/manager.js','models/panel.js','models/panel.css','models/connection.css','models/providers.js',
   'models/connection.js','models/bridge.html','models/bridge.js'];
 const allowed=new Set(assets.map(s=>new URL(s,site).href));

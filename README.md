@@ -1,10 +1,16 @@
 # Knowledge4Agent
 
-[開啟知識庫](https://forself.github.io/Knowledge4Agent/) · [下載 ZIP](https://github.com/forself/Knowledge4Agent/releases/download/v1.3.0/Knowledge4Agent.zip) · [SHA-256](downloads/Knowledge4Agent.zip.sha256) · [Pdf4Agent](https://forself.github.io/Pdf4Agent/)
+[開啟知識庫](https://forself.github.io/Knowledge4Agent/) · [下載 ZIP](downloads/Knowledge4Agent.zip) · [SHA-256](downloads/Knowledge4Agent.zip.sha256) · [Pdf4Agent](https://forself.github.io/Pdf4Agent/)
 
 瀏覽器端的個人文件知識庫。解壓縮後用桌面瀏覽器開啟 `index.html`，預設斷網即可使用。離線模式不需要 Node.js、帳號、API 金鑰或模型下載。手機請用支援完整資料夾的瀏覽器，系統預覽器可能無法載入相鄰的 JavaScript。原始檔案留在使用者裝置。選用外部問答服務時，確認後才將問題與引用片段送出。
 
-## 1.3.0 問答服務與傳送確認
+## 1.4.0 由 Model4Agent 提供檢索與問答
+
+[Model4Agent 1.2.0](https://github.com/forself/Model4Agent) 統一提供文字檢索、分類、相似度、向量計算、重排、提問組合與回答核對。這些功能以[固定版本的瀏覽器檔案](models/SNAPSHOT.json)隨附。直接解壓使用，原有模型 ZIP 可繼續載入，無須另行下載模型管理中心。
+
+Knowledge4Agent 負責文件與頁面文字匯入、本機儲存、備份、套用已確認的 OCR 字詞替換規則、使用者選定的查詢範圍與引用定位。提供給本機檢索引擎的索引資料只有識別碼、標題與逐頁原文。引擎不接觸資料庫、備份或原始檔案。外部服務只接收經使用者確認的請求。敏感模式禁止對外連線。
+
+## 問答服務與傳送確認
 
 開啟「文件問答」，先選擇本次要使用的服務與模型。關閉視窗會重設連線與配對碼。模型的使用費、連線方式與資料留存方式依服務提供者及使用者設定而異。
 
@@ -41,7 +47,7 @@
 | 原文檢索 | 點「文件問答」在目前類別或指定文件中提問。查看原文、檔名和頁碼。 | 否 |
 | 本機生成回答 | 在同一個問答視窗載入已下載的完整模型 ZIP，提問後點選來源核對。 | 是 |
 
-[下載 Qwen2.5 0.5B Instruct 模型包（478.5 MiB）](https://github.com/forself/Knowledge4Agent/releases/download/v1.1.0/Knowledge4Agent-Qwen.zip) · [SHA-256](https://github.com/forself/Knowledge4Agent/releases/download/v1.1.0/Knowledge4Agent-Qwen.zip.sha256) · [中英文授權及來源](model-notices/README.md)
+[下載 Qwen2.5 0.5B Instruct 模型包（478.5 MiB）](https://github.com/forself/Knowledge4Agent/releases/download/v1.1.0/Knowledge4Agent-Qwen.zip) · [SHA-256](https://github.com/forself/Knowledge4Agent/releases/download/v1.1.0/Knowledge4Agent-Qwen.zip.sha256) · [中英文授權及來源](models/model-notices/Qwen-original.md)
 
 **先完整解壓主程式，保留模型 ZIP 原檔。** 兩個檔案可先複製到無網路的電腦。生成回答需要支援 WebAssembly SIMD 的新版瀏覽器、足夠記憶體及 CPU 時間，下載與推論可能需要較久，手機可能無法配置足夠記憶體。啟動時不會下載或執行模型。離線包的權重、程式與授權檔依發行版固定，修改過或不相容的 ZIP 會遭拒絕。一般模式中，模型保留在目前分頁，按「卸載」、停止問答或離開頁面即可釋放。敏感模式隱藏下載連結，可手動載入事先準備的檔案，關閉問答視窗時會卸載模型。
 
@@ -77,6 +83,7 @@ The default runs entirely in the browser and still supports direct offline openi
 Load the classic script locally. A default session is transient. Pass `{persistent:true}` only after consent, check `db.persistent`, and use a dedicated origin when you need isolation. No runtime package manager or network service is required.
 
 ```html
+<script src="models/retrieval.js"></script>
 <script src="knowledge.js"></script>
 <script>
 (async () => {
@@ -98,20 +105,18 @@ Load the classic script locally. A default session is transient. Pass `{persiste
 
 The API accepts an optional original `bytes: Uint8Array`. Search results include the document id, one-based page number, snippet, original text ranges and score. Other operations include `remove(id)`, `corrections()`, `forget(from)`, `clear()`, `backup(password)` and `restore(bytes,password)`. Restore replaces the active collection. A password protects the backup file only. Local IndexedDB content is plaintext. Retrieval uses lexical matching, sparse vectors and reciprocal rank fusion. Classification and similarity use local term weights. Q&A retrieves up to four source passages before optional generation. Keep the model ZIP intact and select it explicitly after extracting the app. It runs in a disposable CPU worker without contacting any server. Check the answer against the source pages.
 
-Load `knowledge.js`, `models/catalog.js`, and `models/manager.js` as classic scripts. The optional `model.js` adapter supports the previous KnowledgeModel generation API when the manager is loaded. Pass files selected by the user, up to one ZIP per role. Preserve citations in the interface even if generation fails.
+Load `models/retrieval.js`, `knowledge.js`, `models/catalog.js`, and `models/manager.js` as classic scripts. The optional `model.js` adapter supports the previous KnowledgeModel generation API when the manager is loaded. Pass files selected by the user, up to one ZIP per role. Preserve citations in the interface even if generation fails.
 
 ```js
 async function analyze(db, id, question, files) {
   const models = Model4Agent
   try {
     for (const file of files) await models.load(file, {onProgress:console.log})
-    const evidence = await db.retrieve(question, {id, limit:4, models})
-    if (!models.active('llm') || !evidence.sources.length) return evidence
-    try {
-      return {...evidence, answer:await models.generate(evidence)}
-    } catch (error) {
-      return {...evidence, error:error.message}
-    }
+    const result = await Model4AgentRetrieval.answer(question, {
+      retrieve:db.retrieve, scope:{id,limit:4}, models,
+      onSources:sources=>console.log('Review original pages',sources.map(s=>s.page))
+    })
+    return result
   } finally {
     models.unload()
   }
@@ -120,11 +125,11 @@ async function analyze(db, id, question, files) {
 
 Only optional Q&A retrieval uses the neural encoders. The lexically strongest scoped pages enter an eleven-excerpt pool first. Additional pages can enter when slots are available. A passage with weak lexical coverage must pass thresholds for each loaded model. With the current packs, the minimum cosine is 0.48 and the minimum ranking logit is 0 alone or −2 when supported by the embedding. The final score averages the lexical score and any available cosine and sigmoid-scaled logit scores. The first four distinct pages are returned at most. These thresholds are heuristic and may miss relevant passages or surface irrelevant ones.
 
-Remove the id restriction to ask across the library. Use `npm run test:pack` with the verified ZIP in dist/ for full model tests. To rebuild, place the [exact Q4_K_M file](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/9217f5db79a29953eb74d5343926648285ec7e67/qwen2.5-0.5b-instruct-q4_k_m.gguf) at `output/qwen.gguf` and run `npm run build:model` before rebuilding the main ZIP. This command checks the rebuild against the original Knowledge4Agent 1.1.0 release. To refresh [the model manager snapshot](models/SNAPSHOT.json), use `npm run vendor:models` with a clean, committed Model4Agent checkout next to this repository. Run `npm run test:models` with the extra ZIPs in its dist/ directory.
+Remove the id restriction to ask across the library. Use `npm run test:pack` with the verified ZIP in dist/ for full model tests. Model4Agent now owns model packaging and inference. The shared retrieval index reads only identifiers, titles and page text. Knowledge4Agent retains data storage, scope, privacy checks and page navigation. A same-origin classic script using knowledge.js alone can load the sibling retrieval runtime when first requested. To refresh [the model manager snapshot](models/SNAPSHOT.json), use `npm run vendor:models` with a clean, committed Model4Agent checkout next to this repository. Run `npm run test:models` with the extra ZIPs in its dist/ directory.
 
 ## Development
 
-Node 22+, Chrome and Edge are used only for development. Run `npm ci`, `npm test`, `node tests/ui.mjs --edge --mobile` and `npm run build`. The tests use temporary browser profiles and synthetic files. `npm run test:providers` intercepts the local service requests with a test fixture and checks consent and privacy without provider accounts. The build verifies local files and license texts, assembles the ZIP, reads it back and checks every digest. To exercise the extracted version run `node tests/ui.mjs --root output/extracted-<hash>`. To test a hosted installation use `--url https://forself.github.io/Knowledge4Agent/`.
+Development and the optional loopback relay use Node 22+. The offline app runs without it. Run `npm ci`, `npm test`, `node tests/ui.mjs --edge --mobile` and `npm run build`. The tests use temporary browser profiles and synthetic files. `npm run test:providers` intercepts the local service requests with a test fixture and checks consent and privacy without provider accounts. The build verifies local files and license texts, assembles the ZIP, reads it back and checks every digest. To exercise the extracted version run `node tests/ui.mjs --root output/extracted-<hash>`. To test a hosted installation use `--url https://forself.github.io/Knowledge4Agent/`.
 
 To refresh components, check out the pinned Bricks4Agent and Pdf4Agent next to this repository, then run `npm run vendor:ui`. The exact source commit and asset digests are recorded in [vendor/sources.json](vendor/sources.json). Bricks4Agent supplies the interactive controls, including dialogs and file pickers. PDF.js is loaded when a PDF needs to be processed.
 

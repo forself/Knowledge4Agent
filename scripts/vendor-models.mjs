@@ -11,7 +11,7 @@ const base='models';
 const snapshot='SNAPSHOT.json';
 const source='https://github.com/forself/Model4Agent';
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
-const required=['catalog.js','manager.js','panel.js','panel.css','providers.js','connection.js','connection.css',
+const required=['retrieval.js','catalog.js','manager.js','panel.js','panel.css','providers.js','connection.js','connection.css',
   'bridge.html','bridge.js','relay.mjs','CONNECT.md','LICENSE','THIRD_PARTY_NOTICES.md'];
 const notices=['model-notices'];
 const files=(dir,folder)=>fs.readdirSync(path.join(dir,folder),{withFileTypes:true}).map(entry=>{
@@ -37,7 +37,7 @@ if (!process.argv.includes('--check')) {
 const pin=JSON.parse(fs.readFileSync(path.join(base,snapshot)));
 assert.equal(pin.source,source);
 assert.match(pin.commit,/^[a-f0-9]{40}$/);
-assert.equal(pin.version,'1.1.0');
+assert.equal(pin.version,'1.2.0');
 const expected=[...required,...notices.flatMap(folder=>files(base,folder))].sort();
 assert.deepEqual(Object.keys(pin.entries),expected);
 assert.deepEqual(fs.readdirSync(base).sort(),[...required,...notices,snapshot].sort());
