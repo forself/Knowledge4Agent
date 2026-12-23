@@ -28,3 +28,27 @@ for(const f of ['knowledge.js','app.js']){
   assert.doesNotMatch(read(f).replace(/async fetch\(\{(?:name|filename)\}\)/g,''),/\b(?:fetch|XMLHttpRequest|WebSocket|sendBeacon|EventSource|eval)\s*\(/,f);
 }
 console.log('Local paths, public Bricks controls, notices and offline entry checked.');
+
+const {createHash}=await import('node:crypto');
+const sha=file=>createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+const client=read('model.js');
+const pin=JSON.parse(client.match(/^  const pin = (\{.*\});$/m)[1]);
+assert.equal(client,read('scripts/model-client.js').replace('/* release pin */null',JSON.stringify(pin)));
+assert.equal(pin.src,sha('scripts/inference.mjs'),'rebuild model pack');
+assert.equal(pin.licenses,sha('model-notices/sources.json'));
+assert.equal(pin.readme,sha('model-notices/README.md'));
+assert.equal(pin.chunks.length,Math.ceil(pin.bytes/pin.blockSize));
+assert.ok(pin.url.endsWith('/v'+JSON.parse(read('package.json')).version+'/Knowledge4Agent-Qwen.zip'));
+assert.match(pin.sha256,/^[a-f\d]{64}$/);
+assert.equal(pin.modelSHA,'74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db');
+const included=JSON.parse(read('model-notices/sources.json'));
+for(const f of ['Qwen-Apache-2.0.txt','llama.cpp.txt','wllama-MIT.txt','esbuild-MIT.txt','musl-COPYRIGHT.txt','emscripten.txt','llvm.txt'])assert.ok(included[f],f);
+for(const [path,meta] of Object.entries(included))assert.equal(sha('model-notices/'+path),meta.sha256,path);
+assert.ok(read('model-notices/README.md').includes('授權')&&read('model-notices/README.md').includes('licensing'));
+assert.ok(notices.includes('model-notices/README.md'));
+assert.equal(html.split('src="model.js"').length,2);
+assert.ok(html.indexOf('src="model.js"')<html.indexOf('src="app.js"'));
+assert.equal(JSON.parse(read('package-lock.json')).packages['node_modules/@wllama/wllama'].version,'4.1.0');
+execFileSync(process.execPath,['--check','model.js']);
+assert.doesNotMatch(client,/\b(?:fetch|XMLHttpRequest|sendBeacon|WebSocket|eval)\s*\(/);
+console.log('Verified model release pins, '+Object.keys(included).length+' notices and local model loader.');

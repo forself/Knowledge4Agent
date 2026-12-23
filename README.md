@@ -1,8 +1,23 @@
 # Knowledge4Agent
 
-[開啟知識庫](https://forself.github.io/Knowledge4Agent/) · [下載 ZIP](https://github.com/forself/Knowledge4Agent/releases/download/v1.0.0/Knowledge4Agent.zip) · [SHA-256](downloads/Knowledge4Agent.zip.sha256) · [Pdf4Agent](https://forself.github.io/Pdf4Agent/)
+[開啟知識庫](https://forself.github.io/Knowledge4Agent/) · [下載 ZIP](https://github.com/forself/Knowledge4Agent/releases/download/v1.1.0/Knowledge4Agent.zip) · [SHA-256](downloads/Knowledge4Agent.zip.sha256) · [Pdf4Agent](https://forself.github.io/Pdf4Agent/)
 
 純前端的個人文件知識庫。解壓縮後用桌面瀏覽器開啟 `index.html`，斷網即可使用。不需要 Node.js、帳號、API 金鑰或模型下載。手機請用支援完整資料夾的瀏覽器，系統預覽器可能無法載入相鄰的 JavaScript。檔案保留在使用者裝置。
+
+## 1.1.0 文件分析與本地問答
+
+| 功能 | 用法 | 是否需要模型 |
+|---|---|---|
+| 自動分類 | 加入文件後，在類別選單篩選，再輸入關鍵字。依中、英、日文詞彙分數選出主要類別，證據不足留在「未分類」。 | 否 |
+| 相似文件 | 從某份文件開啟相似清單，查看共同詞、文字相同或相似度，再點選結果回到頁面。 | 否 |
+| 原文檢索 | 點「文件問答」在目前類別或指定文件中提問。查看原文、檔名和頁碼。 | 否 |
+| 本機生成回答 | 在同一個問答視窗載入已下載的完整模型 ZIP，提問後點選來源核對。 | 是 |
+
+[下載 Qwen2.5 0.5B Instruct 模型包（478.5 MiB）](https://github.com/forself/Knowledge4Agent/releases/download/v1.1.0/Knowledge4Agent-Qwen.zip) · [SHA-256](https://github.com/forself/Knowledge4Agent/releases/download/v1.1.0/Knowledge4Agent-Qwen.zip.sha256) · [中英文授權及來源](model-notices/README.md)
+
+**先完整解壓主程式，保留模型 ZIP 原檔。** 兩個檔案可先複製到無網路的電腦。生成回答需要支援 WebAssembly SIMD 的新版瀏覽器、足夠記憶體及 CPU 時間，下載與推論可能需要較久，手機可能無法配置足夠記憶體。啟動時不會下載或執行模型。離線包的權重、程式與授權檔依發行版固定，修改過或不相容的 ZIP 會遭拒絕。模型只保留在目前問答工作階段，停止或關閉問答即可釋放。敏感模式隱藏下載連結，可手動載入事先準備的檔案。
+
+文字相同以正規化後的內容判斷。外觀、檔案位元組或圖像可能不同，請自行比對，程式不會自動刪除。相似分數表示詞彙向量的接近程度。分類、索引與比較依據文件文字建立，掃描件請先 OCR。問答使用混合檢索，挑選最多四段原文送入本機模型。沒有符合條件的段落時只顯示查無證據。小模型可能漏答、誤解指示或生成原文沒有的結論。金額、日期及條款請點開來源逐項核實。
 
 ## 第一次使用
 
@@ -19,7 +34,7 @@
 | 向量搜尋 | 字面不同但意思接近，例如「賠償」和「違約金」 | 以字詞與內建多語近義詞建立稀疏 TF-IDF 向量，計算餘弦相似度 |
 | 混合搜尋 | 同時看重原文和近義詞 | 以倒數排名融合（RRF）合併兩組結果 |
 
-索引會在首次查詢時由已儲存的頁面文字建立，記憶體中的索引可重用，資料異動會使其失效。近義詞有涵蓋範圍，未使用神經網路模型或生成式問答。大量文字首次檢索可能需要等候。單一知識庫上限為 2,000 份文件、50,000 頁、原檔合計 128 MiB、文字 8,388,608 個 UTF-16 單位、2,000 條規則。裝置儲存和記憶體可能會先到上限。
+索引會在首次查詢時由已儲存的頁面文字建立，記憶體中的索引可重用，資料異動會使其失效。近義詞有涵蓋範圍。檢索不依賴生成式模型。大量文字首次檢索可能需要等候。單一知識庫上限為 2,000 份文件、50,000 頁、原檔合計 128 MiB、文字 8,388,608 個 UTF-16 單位、2,000 條規則。裝置儲存和記憶體可能會先到上限。
 
 ## 資料邊界
 
@@ -49,7 +64,27 @@ Load the classic script locally. A default session is transient. Pass `{persiste
 </script>
 ```
 
-The API accepts an optional original `bytes: Uint8Array`. Search results include the document id, one-based page number, snippet, original text ranges and score. Other operations include `remove(id)`, `corrections()`, `forget(from)`, `clear()`, `backup(password)` and `restore(bytes,password)`. Restore replaces the active collection. A password protects the backup file only. Local IndexedDB content is plaintext. Retrieval uses lexical matching, sparse vectors and reciprocal rank fusion. This version has no generative model.
+The API accepts an optional original `bytes: Uint8Array`. Search results include the document id, one-based page number, snippet, original text ranges and score. Other operations include `remove(id)`, `corrections()`, `forget(from)`, `clear()`, `backup(password)` and `restore(bytes,password)`. Restore replaces the active collection. A password protects the backup file only. Local IndexedDB content is plaintext. Retrieval uses lexical matching, sparse vectors and reciprocal rank fusion. Classification and similarity use local term weights. Q&A retrieves up to four source passages before optional generation. Keep the model ZIP intact and select it explicitly after extracting the app. It runs in a disposable CPU worker without contacting any server. Check the answer against the source pages.
+
+With the two local scripts `knowledge.js` and `model.js` loaded, the following functions can be used in a user-initiated action. Pass the user's selected File as pack and show the returned sources even if generation fails.
+
+```js
+async function analyze(db, id, question, pack) {
+  const categories = await db.classify()
+  const related = await db.related(id, {limit:10})
+  const evidence = await db.retrieve(question, {id, limit:4})
+  if (!pack || !evidence.sources.length) return {categories, related, ...evidence}
+  try {
+    await KnowledgeModel.load(pack, {onProgress:console.log})
+    const answer = await KnowledgeModel.generate(evidence)
+    return {categories, related, sources:evidence.sources, answer}
+  } finally {
+    KnowledgeModel.unload()
+  }
+}
+```
+
+Remove the id restriction to ask across the library. Use `npm run test:pack` with the verified ZIP in dist/ for full model tests. To rebuild, place the [exact Q4_K_M file](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/9217f5db79a29953eb74d5343926648285ec7e67/qwen2.5-0.5b-instruct-q4_k_m.gguf) at `output/qwen.gguf` and run `npm run build:model` before rebuilding the main ZIP. This command refreshes the loader pins. Only distribute matching releases.
 
 ## Development
 

@@ -1,9 +1,9 @@
 {
   "name": "knowledge4agent",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
-  "description": "Offline browser document library with page search, OCR corrections and hybrid retrieval",
+  "description": "Local PDF search, classification, similarity and offline retrieval-augmented question answering",
   "repository": "github:forself/Knowledge4Agent",
   "license": "MIT",
   "scripts": {
@@ -11,10 +11,14 @@
     "verify": "node scripts/verify.mjs",
     "build": "node scripts/package.mjs",
     "test:ui": "node tests/ui.mjs",
-    "test": "npm run verify && npm run test:engine && npm run test:ui",
-    "test:engine": "node tests/engine.mjs"
+    "test": "npm run verify && npm run test:engine && npm run test:ui && npm run test:analysis",
+    "test:engine": "node tests/engine.mjs",
+    "build:model": "node scripts/build-model.mjs",
+    "test:analysis": "node tests/insights.mjs && node tests/analysis-ui.mjs",
+    "test:pack": "node tests/model-pack.mjs && node tests/analysis-ui.mjs --pack dist/Knowledge4Agent-Qwen.zip"
   },
   "devDependencies": {
+    "@wllama/wllama": "4.1.0",
     "esbuild": "0.28.2",
     "jszip": "3.10.1",
     "pdf-lib": "1.17.1",

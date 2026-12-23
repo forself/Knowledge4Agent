@@ -6,8 +6,8 @@ import JSZip from 'jszip';
 import './verify.mjs';
 process.chdir(fileURLToPath(new URL('../',import.meta.url)));
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
-const files=['.gitignore','.gitattributes','.nojekyll','LICENSE','README.md','THIRD_PARTY_NOTICES.md','index.html','app.js','app.css','knowledge.js','package.json','package-lock.json'];
-for (const dir of ['scripts','tests','vendor','licenses']) {
+const files=['.gitignore','.gitattributes','.nojekyll','LICENSE','README.md','THIRD_PARTY_NOTICES.md','index.html','app.js','app.css','knowledge.js','model.js','package.json','package-lock.json'];
+for (const dir of ['scripts','tests','vendor','licenses','model-notices']) {
   for(const entry of fs.readdirSync(dir,{withFileTypes:true})){
     const name=dir+'/'+entry.name;
     assert.ok(entry.isFile() && /^[\w.-]+$/.test(entry.name) && /\.(?:js|css|json|txt|mjs|md)$/.test(entry.name),name);
