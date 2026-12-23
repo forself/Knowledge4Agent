@@ -801,6 +801,13 @@
     const wantsEmail = /電郵|電子郵件|电子邮件|信箱|郵箱|邮箱|メール|\be-?mail\b/i.test(question);
     const wantsDate = /日期|哪一天|幾月幾日|何月何日|日付|\bwhat date\b/i.test(question);
     const rate = /稅率|税率|\btax rate\b/i.test(question);
+    // A high semantic score for two monetary fields does not make their amounts
+    // interchangeable. Require the requested field in the actual cited excerpt.
+    const deposit = /押金|保證金|保证金|擔保金|担保金|敷金|\bdeposits?\b/i;
+    const taxAmount = /稅額|税額|稅金|税金|税额|稅额|消費税額|消费税额|\b(?:tax|vat)\s+amount\b|\bamount of (?:the )?(?:tax|vat)\b/i;
+    const wantsDeposit = deposit.test(fold(question));
+    const wantsTaxAmount = taxAmount.test(fold(question));
+    const taxLabel = /消費税|消費稅|消费税|\b(?:tax|vat)\s*(?:[:=$£€¥\d]|(?:is|was|paid|due|charged|payable)\b)/i;
     const number = /[\p{N}零一二三四五六七八九十百千萬億壹貳參肆伍陸柒捌玖拾佰仟]/u;
     const mode = {embedding:!!models?.active('embedding'), reranker:!!models?.active('reranker')};
     const useModels = mode.embedding || mode.reranker;
@@ -847,6 +854,11 @@
       if (wantsEmail && !/[@＠]|信箱|電子郵件|メール|\be-?mail\b/i.test(excerpt)) continue;
       if (wantsDate && !/日期|日付|\bdate\b|\d{1,4}[-/.年月]\d{1,2}|\d{1,2}日|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* +\d/i.test(excerpt)) continue;
       if (rate && !/稅率|税率|\btax rate\b|[%％]/i.test(source.snippet)) continue;
+      if (wantsDeposit || wantsTaxAmount) {
+        const field = fold(excerpt);
+        if (wantsDeposit && !deposit.test(field)) continue;
+        if (wantsTaxAmount && !taxAmount.test(field) && !taxLabel.test(field)) continue;
+      }
       const normalized = compact(source.snippet);
       if (seen.has(normalized)) continue;
       seen.add(normalized);

@@ -125,7 +125,11 @@ try {
   await retrieve('combined');
   await question('明天天氣如何？','unsupported','unrelated');
   assert.equal(await citations.count(),0);
-  pass('embedding and reranker together retrieve the page and abstain without relevant passages');
+  for(const [q,key] of [['本合約的押金是多少？','missingDeposit'],['發票稅額是多少？','missingTax']]) {
+    await question(q,'unsupported',key);
+    assert.equal(await citations.count(),0);
+  }
+  pass('embedding and reranker retrieve grounded evidence and reject weather, absent deposit and absent tax values');
   await click('#m4a-unload-embedding');
   assert.deepEqual(await loaded(),[null,null,'mmarco']);
   await retrieve('reranker');

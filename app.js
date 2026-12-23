@@ -727,7 +727,7 @@
         '文件中找不到足夠的依據。請換個說法或加入相關文件。' : '目前沒有文件。請先關閉問答並加入文件。');
       if (!models?.active('llm')) {
         cite(sources);
-        return setQA('evidence','找到 ' + sources.length + ' 段原文。需要整理成回答時，請載入離線模型後再提問。');
+        return setQA('evidence','找到 ' + sources.length + ' 段原文。需要整理成回答時，請載入語言模型後再提問。');
       }
       setQA('generating','本機模型正在閱讀 ' + sources.length + ' 段原文…');
       const result = await models.generate({system,prompt},{

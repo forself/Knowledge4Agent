@@ -56,6 +56,28 @@ await assert.rejects(db.retrieve(question,{id,models:abort,signal:stop.signal}),
 assert.deepEqual((await db.retrieve(question,{id})).sources,[]);
 console.log('PASS malformed results and cancellation before ranking; model-free fallback remains available');
 
+// Even maximum semantic confidence cannot turn a penalty into a deposit
+// or a tax-inclusive total into tax alone. Test each role on its own as well.
+const tax=await db.add({title:'Total only',pages:['本期電子發票含稅總額為新臺幣 6800 元。']});
+const lease=await db.add({title:'Penalty only',pages:['合約規定若乙方違約，需支付新臺幣 12500 元的違約金。']});
+const fees=await db.add({title:'Fees',pages:['租約敷金為 3000 元。','本期電子發票的稅額為 450 元。']});
+const english=await db.add({title:'Payment',pages:['Security deposit: 1200 TWD.','VAT: 240 TWD.']});
+for (const enabled of [['embedding'],['reranker'],['embedding','reranker']]) {
+  const models={
+    active:k=>enabled.includes(k),
+    embed:async texts=>texts.map(()=>[1,0]),
+    rank:async(q,texts)=>texts.map(()=>9)
+  };
+  for (const [question,id] of [['本合約的押金是多少？',lease],['發票稅額是多少？',tax],
+    ['What is the deposit?',lease],['What is the tax amount?',tax]]) {
+    assert.deepEqual((await db.retrieve(question,{id,models})).sources,[],question);
+  }
+  for (const [question,id,page] of [['本合約的押金是多少？',fees,1],['What is the tax amount?',fees,2],
+    ['押金是多少？',english,1],['發票稅額是多少？',english,2],['發票含稅總額是多少？',tax,1]]) {
+    assert.deepEqual((await db.retrieve(question,{id,models})).sources.map(s=>s.page),[page],question);
+  }
+}
+console.log('PASS explicit deposits and tax amounts require matching fields, including multilingual sources');
 const selected=[];
 for (let i=0;i<20;i++) selected.push(await db.add({title:'A'+i,pages:['本次採購單編號為 AX'+i+'。']}));
 const ordered=await db.retrieve('採購單編號為何？',{limit:1,ids:selected,models:{
