@@ -17,6 +17,10 @@ for(const f of fs.readdirSync('licenses')){
   assert.ok(lock.files['licenses/'+f] && read('licenses/'+f).length>100,f);
 }
 assert.match(html,/Content-Security-Policy/);
+assert.match(html,/frame-src 'self'; connect-src blob:;/);
+assert.doesNotMatch(html,/<iframe|models\/(?:bridge|relay)/i);
+assert.doesNotMatch(read('app.js'),/\b(?:Authorization|Bearer)\b|(?:https?:\/\/|127\.0\.0\.1)/);
+for(const name of ['models/bridge.js','models/relay.mjs']) execFileSync(process.execPath,['--check',name]);
 assert.doesNotMatch(html,/<(?:button|input|select|textarea|dialog)\b/i,'Use Bricks controls');
 for(const match of html.matchAll(/(?:href|src)="([^"]+)"/g)){
   const link=match[1];
@@ -41,7 +45,7 @@ assert.equal(pin.chunks.length,Math.ceil(pin.bytes/pin.blockSize));
 assert.ok(pin.url.endsWith('/v1.1.0/Knowledge4Agent-Qwen.zip'));
 assert.ok(read('models/catalog.js').includes(pin.sha256),'Legacy Qwen 1.1.0 ZIP compatibility');
 assert.ok(notices.includes('models/THIRD_PARTY_NOTICES.md'));
-for (const entry of ['catalog','manager','panel']) {
+for (const entry of ['catalog','manager','panel','providers','connection']) {
   const src='src="models/'+entry+'.js"';
   assert.ok(html.includes(src) && html.indexOf(src) < html.indexOf('src="model.js"'));
   execFileSync(process.execPath,['--check','models/'+entry+'.js']);

@@ -12,7 +12,7 @@ for (const dir of ['scripts','tests','vendor','licenses','model-notices','models
     if (dir==='models' && entry.name==='model-notices' && entry.isDirectory()) continue;
     const name=dir+'/'+entry.name;
     if(dir==='models' && entry.name==='LICENSE' && entry.isFile()){ files.push(name); continue; }
-    assert.ok(entry.isFile() && /^[\w.-]+$/.test(entry.name) && /\.(?:js|css|json|txt|mjs|md)$/.test(entry.name),name);
+    assert.ok(entry.isFile() && /^[\w.-]+$/.test(entry.name) && /\.(?:js|css|json|txt|mjs|md|html)$/.test(entry.name),name);
     files.push(name);
   }
 }

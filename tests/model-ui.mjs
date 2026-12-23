@@ -38,7 +38,7 @@ const report={pass:false,site:offline?'file://':site.href,channel,browser:browse
 page.setDefaultTimeout(30000);
 const allowed=new Set(['','index.html','app.css','knowledge.js','app.js','model.js','vendor/bricks.js',
   'vendor/palette.css','vendor/cards.css','vendor/theme.css','vendor/buttons.css','models/catalog.js',
-  'models/manager.js','models/panel.js','models/panel.css'].map(x=>new URL(x,site).href));
+  'models/manager.js','models/panel.js','models/panel.css','models/connection.css','models/providers.js','models/connection.js'].map(x=>new URL(x,site).href));
 let startup=true;
 await ctx.route(/^https?:/i,route=>{
   const req=route.request();

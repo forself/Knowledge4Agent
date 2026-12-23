@@ -1,10 +1,26 @@
 # Knowledge4Agent
 
-[開啟知識庫](https://forself.github.io/Knowledge4Agent/) · [下載 ZIP](https://github.com/forself/Knowledge4Agent/releases/download/v1.2.0/Knowledge4Agent.zip) · [SHA-256](downloads/Knowledge4Agent.zip.sha256) · [Pdf4Agent](https://forself.github.io/Pdf4Agent/)
+[開啟知識庫](https://forself.github.io/Knowledge4Agent/) · [下載 ZIP](https://github.com/forself/Knowledge4Agent/releases/download/v1.3.0/Knowledge4Agent.zip) · [SHA-256](downloads/Knowledge4Agent.zip.sha256) · [Pdf4Agent](https://forself.github.io/Pdf4Agent/)
 
-純前端的個人文件知識庫。解壓縮後用桌面瀏覽器開啟 `index.html`，斷網即可使用。不需要 Node.js、帳號、API 金鑰或模型下載。手機請用支援完整資料夾的瀏覽器，系統預覽器可能無法載入相鄰的 JavaScript。檔案保留在使用者裝置。
+瀏覽器端的個人文件知識庫。解壓縮後用桌面瀏覽器開啟 `index.html`，預設斷網即可使用。離線模式不需要 Node.js、帳號、API 金鑰或模型下載。手機請用支援完整資料夾的瀏覽器，系統預覽器可能無法載入相鄰的 JavaScript。原始檔案留在使用者裝置。選用外部問答服務時，確認後才將問題與引用片段送出。
 
-## 1.2.0 模型管理中心
+## 1.3.0 問答服務與傳送確認
+
+開啟「文件問答」，先選擇本次要使用的服務與模型。關閉視窗會重設連線與配對碼。模型的使用費、連線方式與資料留存方式依服務提供者及使用者設定而異。
+
+| 模式 | 查找資料 | 產生回答 |
+|---|---|---|
+| 瀏覽器離線（預設） | 本機字詞檢索，可搭配語意向量及重排模型 | 瀏覽器載入的語言模型。未載入時顯示原文 |
+| 本機伺服器 | 同上 | 本機的 Ollama 或 LM Studio |
+| 雲端 API | 本機字詞檢索 | 透過本機轉接程式交給選定的雲端服務 |
+| 混合模式 | 本機查找，可先用已載入的向量或重排模型篩選段落 | 透過本機轉接程式交給選定的雲端服務 |
+
+1. 使用瀏覽器內的離線模式可直接提問。若選擇其他模式，先依[連線說明](models/CONNECT.md)啟動所需服務，再設定服務商、模型和配對碼。本機服務支援符合瀏覽器連線限制的直連路徑。雲端金鑰保留在轉接程式，請勿在知識庫輸入金鑰。
+2. 先選單一文件或分類，再調整「隨問題送出的原文上限」。每次開啟問答預設只取 1 段，最多 4 段。送出的文字可能包含姓名、金額或其他敏感資料。
+3. 查詢後核對完整請求，再確認或取消。確認只適用於這次請求。不會自動傳送整份文件、檔名、索引、備份或其他問答紀錄。若文件文字本身含有檔名等資訊，仍可能成為選取的片段。沒有相關段落時不會送出。送出後停止等候無法撤回已送出的內容。
+4. 敏感文件請由 `index.html#private` 開啟。此模式只提供離線問答，隱藏下載與服務設定，關閉問答後卸載模型。
+
+## 模型管理中心
 
 在「文件問答」下方選擇模型，查看下載大小、適用條件及授權。從 [Model4Agent](https://github.com/forself/Model4Agent) 的清單手動下載需要的 ZIP，並直接載入原檔。三種用途可以各自選用，每種最多載入一個。先前下載的 Knowledge4Agent 1.1.0 Qwen 離線包仍可使用。
 
@@ -50,7 +66,11 @@
 
 ## 資料邊界
 
-網頁沒有上傳端點。儲存區以瀏覽器設定檔與來源隔離，同一來源的網頁可能讀到同一份資料。相同來源的兩個專案使用同名資料庫。`file://` 的儲存範圍由瀏覽器決定，換瀏覽器、重設網站資料、無痕模式、配額不足或不同來源都可能導致資料不可見。請定期將加密備份存放在其他位置。瀏覽器拒絕儲存時可在暫存區工作。敏感文件請使用可信裝置上的離線版本，不要在共用裝置啟用持久儲存。備份密碼僅保護匯出檔。
+預設使用瀏覽器本機模式。一般模式若選擇外部服務，請在送出前逐一檢視內容及接收端。儲存區以瀏覽器設定檔與來源隔離，同一來源的網頁可能讀到同一份資料。相同來源的兩個專案使用同名資料庫。`file://` 的儲存範圍由瀏覽器決定，換瀏覽器、重設網站資料、無痕模式、配額不足或不同來源都可能導致資料不可見。請定期將加密備份存放在其他位置。瀏覽器拒絕儲存時可在暫存區工作。敏感文件請使用可信裝置上的離線版本，不要在共用裝置啟用持久儲存。備份密碼僅保護匯出檔。
+
+## Service modes and consent
+
+The default runs entirely in the browser and still supports direct offline opening of `index.html`. For optional Ollama, LM Studio, hosted API and hybrid generation, see [connection setup](models/CONNECT.md). The cloud mode uses local lexical retrieval. Hybrid mode can also use locally loaded embedding and ranking models. Only approve a request after reviewing the destination, selected model, prompt and excerpts. A new session defaults to one excerpt with a maximum of four. The original files and database stay in the browser. The selected passages may still contain private data. Cancelling after transmission cannot recall a request. Private sessions (`#private`) disable external connections and downloads. No provider API key belongs in the web interface.
 
 ## Browser API
 
@@ -104,7 +124,7 @@ Remove the id restriction to ask across the library. Use `npm run test:pack` wit
 
 ## Development
 
-Node 22+, Chrome and Edge are used only for development. Run `npm ci`, `npm test`, `node tests/ui.mjs --edge --mobile` and `npm run build`. The tests use temporary browser profiles and synthetic files. The build verifies local files and license texts, assembles the ZIP, reads it back and checks every digest. To exercise the extracted version run `node tests/ui.mjs --root output/extracted-<hash>`. To test a hosted installation use `--url https://forself.github.io/Knowledge4Agent/`.
+Node 22+, Chrome and Edge are used only for development. Run `npm ci`, `npm test`, `node tests/ui.mjs --edge --mobile` and `npm run build`. The tests use temporary browser profiles and synthetic files. `npm run test:providers` intercepts the local service requests with a test fixture and checks consent and privacy without provider accounts. The build verifies local files and license texts, assembles the ZIP, reads it back and checks every digest. To exercise the extracted version run `node tests/ui.mjs --root output/extracted-<hash>`. To test a hosted installation use `--url https://forself.github.io/Knowledge4Agent/`.
 
 To refresh components, check out the pinned Bricks4Agent and Pdf4Agent next to this repository, then run `npm run vendor:ui`. The exact source commit and asset digests are recorded in [vendor/sources.json](vendor/sources.json). Bricks4Agent supplies the interactive controls, including dialogs and file pickers. PDF.js is loaded when a PDF needs to be processed.
 
