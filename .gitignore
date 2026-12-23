@@ -1,0 +1,6 @@
+node_modules/
+output/
+.taste-skill/
+dist/
+*.p4adb
+*.tmp

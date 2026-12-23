@@ -1,0 +1,60 @@
+# Knowledge4Agent
+
+[開啟知識庫](https://forself.github.io/Knowledge4Agent/) · [下載 ZIP](https://github.com/forself/Knowledge4Agent/releases/download/v1.0.0/Knowledge4Agent.zip) · [SHA-256](downloads/Knowledge4Agent.zip.sha256) · [Pdf4Agent](https://forself.github.io/Pdf4Agent/)
+
+純前端的個人文件知識庫。解壓縮後用桌面瀏覽器開啟 `index.html`，斷網即可使用。不需要 Node.js、帳號、API 金鑰或模型下載。手機請用支援完整資料夾的瀏覽器，系統預覽器可能無法載入相鄰的 JavaScript。檔案保留在使用者裝置。
+
+## 第一次使用
+
+1. 預設為「暫存區」。若希望下次還能搜尋，**先開啟本機知識庫，再加入文件**。本機資料會以明文寫入 IndexedDB。切換區域會清空暫存內容，不會複製它。使用 `index.html#private` 可鎖定暫存模式。
+2. 加入 PDF、UTF-8 TXT 或 Markdown。搜尋結果會顯示來源，點選即可查看頁碼、原始 PDF 與命中文字。只有影像的掃描文件請先在 Pdf4Agent 執行 OCR，再選「將 OCR 存入知識庫」。文字定位依 PDF 文字層而定，部分字型與掃描頁可能只能標示下方文字。
+3. 開啟「OCR 校正詞庫」，填入原字與正字，確認後用範例文字檢查效果。只有明確確認的替換規則才會記住，不會自動改寫已收錄的原文。要在 Pdf4Agent 使用，請在手寫 OCR 的個人詞庫中確認匯入相容的規則。
+4. 使用「備份與還原」下載 `.p4adb`。備份含原檔、逐頁文字及校正規則。留空密碼匯出明文，設定密碼使用 Web Crypto 的 PBKDF2-SHA-256 和 AES-256-GCM。密碼無法找回。還原會取代目前區域，請先備份。格式、密碼或容量檢查失敗時會保留原資料。
+
+## 搜尋與範圍
+
+| 模式 | 使用時機 | 做法 |
+|---|---|---|
+| 全文檢索 | 型號、關鍵字、原句 | 以倒排索引找出候選段落，再以正規化文字核對並還原原文位置 |
+| 向量搜尋 | 字面不同但意思接近，例如「賠償」和「違約金」 | 以字詞與內建多語近義詞建立稀疏 TF-IDF 向量，計算餘弦相似度 |
+| 混合搜尋 | 同時看重原文和近義詞 | 以倒數排名融合（RRF）合併兩組結果 |
+
+索引會在首次查詢時由已儲存的頁面文字建立，記憶體中的索引可重用，資料異動會使其失效。近義詞有涵蓋範圍，未使用神經網路模型或生成式問答。大量文字首次檢索可能需要等候。單一知識庫上限為 2,000 份文件、50,000 頁、原檔合計 128 MiB、文字 8,388,608 個 UTF-16 單位、2,000 條規則。裝置儲存和記憶體可能會先到上限。
+
+## 資料邊界
+
+網頁沒有上傳端點。儲存區以瀏覽器設定檔與來源隔離，同一來源的網頁可能讀到同一份資料。相同來源的兩個專案使用同名資料庫。`file://` 的儲存範圍由瀏覽器決定，換瀏覽器、重設網站資料、無痕模式、配額不足或不同來源都可能導致資料不可見。請定期將加密備份存放在其他位置。瀏覽器拒絕儲存時可在暫存區工作。敏感文件請使用可信裝置上的離線版本，不要在共用裝置啟用持久儲存。備份密碼僅保護匯出檔。
+
+## Browser API
+
+Load the classic script locally. A default session is transient. Pass `{persistent:true}` only after consent, check `db.persistent`, and use a dedicated origin when you need isolation. No runtime package manager or network service is required.
+
+```html
+<script src="knowledge.js"></script>
+<script>
+(async () => {
+  const db = await Knowledge4Agent.open()
+  try {
+    const id = await db.add({title:'Terms', type:'text/plain', pages:['提前終止契約時應支付違約金。']})
+    console.log(await db.search('賠償', {mode:'hybrid', limit:10}))
+    await db.learn('辦工', '辦公')
+    console.log(await db.correct('辦工室'), await db.get(id))
+    const bytes = await db.backup()
+    const copy = await Knowledge4Agent.open()
+    await copy.restore(bytes)
+    console.log(await copy.list())
+    copy.close()
+  } finally { db.close() }
+})()
+</script>
+```
+
+The API accepts an optional original `bytes: Uint8Array`. Search results include the document id, one-based page number, snippet, original text ranges and score. Other operations include `remove(id)`, `corrections()`, `forget(from)`, `clear()`, `backup(password)` and `restore(bytes,password)`. Restore replaces the active collection. A password protects the backup file only. Local IndexedDB content is plaintext. Retrieval uses lexical matching, sparse vectors and reciprocal rank fusion. This version has no generative model.
+
+## Development
+
+Node 22+, Chrome and Edge are used only for development. Run `npm ci`, `npm test`, `node tests/ui.mjs --edge --mobile` and `npm run build`. The tests use temporary browser profiles and synthetic files. The build verifies local files and license texts, assembles the ZIP, reads it back and checks every digest. To exercise the extracted version run `node tests/ui.mjs --root output/extracted-<hash>`. To test a hosted installation use `--url https://forself.github.io/Knowledge4Agent/`.
+
+To refresh components, check out the pinned Bricks4Agent and Pdf4Agent next to this repository, then run `npm run vendor:ui`. The exact source commit and asset digests are recorded in [vendor/sources.json](vendor/sources.json). Bricks4Agent supplies the interactive controls, including dialogs and file pickers. PDF.js is loaded when a PDF needs to be processed.
+
+[MIT license](LICENSE) for original code. [第三方聲明與授權 / Third-party notices](THIRD_PARTY_NOTICES.md).
