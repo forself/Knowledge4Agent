@@ -37,7 +37,7 @@ const search=async (q,mode)=>{
   await click('#search');
 };
 const noOverflow=async()=>assert.equal(await page.evaluate(()=>[document.documentElement,...document.querySelectorAll('dialog[open]')].every(el=>el.scrollWidth<=el.clientWidth+1)),true,'horizontal overflow');
-const allowed=new Set(['index.html','app.css','knowledge.js','model.js','app.js','vendor/bricks.js','vendor/theme.css','vendor/cards.css','vendor/palette.css','vendor/buttons.css','vendor/pdfjs.js','../portable/pdfjs.js',''].map(f=>new URL(f,site).href));
+const allowed=new Set(['index.html','app.css','knowledge.js','model.js','models/catalog.js','models/panel.css','models/manager.js','models/panel.js','app.js','vendor/bricks.js','vendor/theme.css','vendor/cards.css','vendor/palette.css','vendor/buttons.css','vendor/pdfjs.js','../portable/pdfjs.js',''].map(f=>new URL(f,site).href));
 await context.route(/^https?:/i,route=>{
   const request=route.request();
   if(!local && allowed.has(request.url()) && request.method()==='GET') return route.continue();

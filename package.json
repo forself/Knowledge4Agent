@@ -1,12 +1,13 @@
 {
   "name": "knowledge4agent",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "type": "module",
   "description": "Local PDF search, classification, similarity and offline retrieval-augmented question answering",
   "repository": "github:forself/Knowledge4Agent",
   "license": "MIT",
   "scripts": {
+    "vendor:models": "node scripts/vendor-models.mjs",
     "vendor:ui": "node scripts/build-ui.mjs",
     "verify": "node scripts/verify.mjs",
     "build": "node scripts/package.mjs",
@@ -14,7 +15,8 @@
     "test": "npm run verify && npm run test:engine && npm run test:ui && npm run test:analysis",
     "test:engine": "node tests/engine.mjs",
     "build:model": "node scripts/build-model.mjs",
-    "test:analysis": "node tests/insights.mjs && node tests/analysis-ui.mjs",
+    "test:analysis": "node tests/insights.mjs && node tests/retrieval.mjs && node tests/analysis-ui.mjs",
+    "test:models": "node tests/model-ui.mjs",
     "test:pack": "node tests/model-pack.mjs && node tests/analysis-ui.mjs --pack dist/Knowledge4Agent-Qwen.zip"
   },
   "devDependencies": {

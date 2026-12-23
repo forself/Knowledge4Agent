@@ -1,10 +1,22 @@
 # Knowledge4Agent
 
-[開啟知識庫](https://forself.github.io/Knowledge4Agent/) · [下載 ZIP](https://github.com/forself/Knowledge4Agent/releases/download/v1.1.0/Knowledge4Agent.zip) · [SHA-256](downloads/Knowledge4Agent.zip.sha256) · [Pdf4Agent](https://forself.github.io/Pdf4Agent/)
+[開啟知識庫](https://forself.github.io/Knowledge4Agent/) · [下載 ZIP](https://github.com/forself/Knowledge4Agent/releases/download/v1.2.0/Knowledge4Agent.zip) · [SHA-256](downloads/Knowledge4Agent.zip.sha256) · [Pdf4Agent](https://forself.github.io/Pdf4Agent/)
 
 純前端的個人文件知識庫。解壓縮後用桌面瀏覽器開啟 `index.html`，斷網即可使用。不需要 Node.js、帳號、API 金鑰或模型下載。手機請用支援完整資料夾的瀏覽器，系統預覽器可能無法載入相鄰的 JavaScript。檔案保留在使用者裝置。
 
-## 1.1.0 文件分析與本地問答
+## 1.2.0 模型管理中心
+
+在「文件問答」下方選擇模型，查看下載大小、適用條件及授權。從 [Model4Agent](https://github.com/forself/Model4Agent) 的清單手動下載需要的 ZIP，並直接載入原檔。三種用途可以各自選用，每種最多載入一個。先前下載的 Knowledge4Agent 1.1.0 Qwen 離線包仍可使用。
+
+| 用途 | 作用 |
+|---|---|
+| 語言模型（LLM） | 將原文整理成回答，不載入時只顯示來源段落。 |
+| 語意向量（Embedding） | 用問題與原文的向量相似度補充字詞檢索，尋找措辭不同的相關段落。 |
+| 重新排序（Reranker） | 逐一評估問題與候選原文的關聯，調整引用的先後次序。 |
+
+問答會先限定文件或分類，選用檢索模型時最多比較 11 段候選原文，優先比較字詞符合程度較高的頁面，再取最多 4 段作為來源。模型可能漏掉候選範圍外的內容或給不相關的段落高分。可先選擇單一文件縮小範圍。一般搜尋、分類與相似文件維持原有方法。模型與向量均不寫入詞庫或備份。
+
+## 文件分析與本地問答
 
 | 功能 | 用法 | 是否需要模型 |
 |---|---|---|
@@ -15,7 +27,7 @@
 
 [下載 Qwen2.5 0.5B Instruct 模型包（478.5 MiB）](https://github.com/forself/Knowledge4Agent/releases/download/v1.1.0/Knowledge4Agent-Qwen.zip) · [SHA-256](https://github.com/forself/Knowledge4Agent/releases/download/v1.1.0/Knowledge4Agent-Qwen.zip.sha256) · [中英文授權及來源](model-notices/README.md)
 
-**先完整解壓主程式，保留模型 ZIP 原檔。** 兩個檔案可先複製到無網路的電腦。生成回答需要支援 WebAssembly SIMD 的新版瀏覽器、足夠記憶體及 CPU 時間，下載與推論可能需要較久，手機可能無法配置足夠記憶體。啟動時不會下載或執行模型。離線包的權重、程式與授權檔依發行版固定，修改過或不相容的 ZIP 會遭拒絕。模型只保留在目前問答工作階段，停止或關閉問答即可釋放。敏感模式隱藏下載連結，可手動載入事先準備的檔案。
+**先完整解壓主程式，保留模型 ZIP 原檔。** 兩個檔案可先複製到無網路的電腦。生成回答需要支援 WebAssembly SIMD 的新版瀏覽器、足夠記憶體及 CPU 時間，下載與推論可能需要較久，手機可能無法配置足夠記憶體。啟動時不會下載或執行模型。離線包的權重、程式與授權檔依發行版固定，修改過或不相容的 ZIP 會遭拒絕。一般模式中，模型保留在目前分頁，按「卸載」、停止問答或離開頁面即可釋放。敏感模式隱藏下載連結，可手動載入事先準備的檔案，關閉問答視窗時會卸載模型。
 
 文字相同以正規化後的內容判斷。外觀、檔案位元組或圖像可能不同，請自行比對，程式不會自動刪除。相似分數表示詞彙向量的接近程度。分類、索引與比較依據文件文字建立，掃描件請先 OCR。問答使用混合檢索，挑選最多四段原文送入本機模型。沒有符合條件的段落時只顯示查無證據。小模型可能漏答、誤解指示或生成原文沒有的結論。金額、日期及條款請點開來源逐項核實。
 
@@ -66,25 +78,29 @@ Load the classic script locally. A default session is transient. Pass `{persiste
 
 The API accepts an optional original `bytes: Uint8Array`. Search results include the document id, one-based page number, snippet, original text ranges and score. Other operations include `remove(id)`, `corrections()`, `forget(from)`, `clear()`, `backup(password)` and `restore(bytes,password)`. Restore replaces the active collection. A password protects the backup file only. Local IndexedDB content is plaintext. Retrieval uses lexical matching, sparse vectors and reciprocal rank fusion. Classification and similarity use local term weights. Q&A retrieves up to four source passages before optional generation. Keep the model ZIP intact and select it explicitly after extracting the app. It runs in a disposable CPU worker without contacting any server. Check the answer against the source pages.
 
-With the two local scripts `knowledge.js` and `model.js` loaded, the following functions can be used in a user-initiated action. Pass the user's selected File as pack and show the returned sources even if generation fails.
+Load `knowledge.js`, `models/catalog.js`, and `models/manager.js` as classic scripts. The optional `model.js` adapter supports the previous KnowledgeModel generation API when the manager is loaded. Pass files selected by the user, up to one ZIP per role. Preserve citations in the interface even if generation fails.
 
 ```js
-async function analyze(db, id, question, pack) {
-  const categories = await db.classify()
-  const related = await db.related(id, {limit:10})
-  const evidence = await db.retrieve(question, {id, limit:4})
-  if (!pack || !evidence.sources.length) return {categories, related, ...evidence}
+async function analyze(db, id, question, files) {
+  const models = Model4Agent
   try {
-    await KnowledgeModel.load(pack, {onProgress:console.log})
-    const answer = await KnowledgeModel.generate(evidence)
-    return {categories, related, sources:evidence.sources, answer}
+    for (const file of files) await models.load(file, {onProgress:console.log})
+    const evidence = await db.retrieve(question, {id, limit:4, models})
+    if (!models.active('llm') || !evidence.sources.length) return evidence
+    try {
+      return {...evidence, answer:await models.generate(evidence)}
+    } catch (error) {
+      return {...evidence, error:error.message}
+    }
   } finally {
-    KnowledgeModel.unload()
+    models.unload()
   }
 }
 ```
 
-Remove the id restriction to ask across the library. Use `npm run test:pack` with the verified ZIP in dist/ for full model tests. To rebuild, place the [exact Q4_K_M file](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/9217f5db79a29953eb74d5343926648285ec7e67/qwen2.5-0.5b-instruct-q4_k_m.gguf) at `output/qwen.gguf` and run `npm run build:model` before rebuilding the main ZIP. This command refreshes the loader pins. Only distribute matching releases.
+Only optional Q&A retrieval uses the neural encoders. The lexically strongest scoped pages enter an eleven-excerpt pool first. Additional pages can enter when slots are available. A passage with weak lexical coverage must pass thresholds for each loaded model. With the current packs, the minimum cosine is 0.48 and the minimum ranking logit is 0 alone or −2 when supported by the embedding. The final score averages the lexical score and any available cosine and sigmoid-scaled logit scores. The first four distinct pages are returned at most. These thresholds are heuristic and may miss relevant passages or surface irrelevant ones.
+
+Remove the id restriction to ask across the library. Use `npm run test:pack` with the verified ZIP in dist/ for full model tests. To rebuild, place the [exact Q4_K_M file](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/9217f5db79a29953eb74d5343926648285ec7e67/qwen2.5-0.5b-instruct-q4_k_m.gguf) at `output/qwen.gguf` and run `npm run build:model` before rebuilding the main ZIP. This command checks the rebuild against the original Knowledge4Agent 1.1.0 release. To refresh [the model manager snapshot](models/SNAPSHOT.json), use `npm run vendor:models` with a clean, committed Model4Agent checkout next to this repository. Run `npm run test:models` with the extra ZIPs in its dist/ directory.
 
 ## Development
 

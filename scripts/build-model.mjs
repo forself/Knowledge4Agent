@@ -69,8 +69,6 @@ const pin={
   src:hash(read('scripts/inference.mjs')),licenses:hash(read('model-notices/sources.json')),
   readme:hash(read('model-notices/README.md'))
 };
-const client=read('scripts/model-client.js').toString();
-assert.ok(client.includes('/* release pin */null'));
-fs.writeFileSync('model.js',client.replace('/* release pin */null',JSON.stringify(pin)));
+assert.deepEqual(pin,JSON.parse(read('scripts/legacy-pin.json')),'Must reproduce the original 1.1.0 pack');
 fs.writeFileSync(out+'.sha256',pin.sha256+'  '+name+'\n');
 console.log('Verified',Object.keys(entries).length+1,'offline pack files',pin.bytes,pin.sha256);

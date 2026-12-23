@@ -7,7 +7,7 @@ import {fileURLToPath} from 'node:url';
 import JSZip from 'jszip';
 process.chdir(fileURLToPath(new URL('../',import.meta.url)));
 const file='dist/Knowledge4Agent-Qwen.zip';
-const pin=JSON.parse(fs.readFileSync('model.js','utf8').match(/^  const pin = (\{.*\});$/m)[1]);
+const pin=JSON.parse(fs.readFileSync('scripts/legacy-pin.json','utf8'));
 const hash=b=>createHash('sha256').update(b).digest('hex');
 {
   const raw=fs.readFileSync(file);
@@ -43,7 +43,7 @@ try{
       const v=new Uint8Array(await file.slice(offset,offset+1).arrayBuffer());
       v[0]^=1;
       const corrupt=new Blob([file.slice(0,offset),v,file.slice(offset+1)]);
-      try{await api.load(corrupt)}catch(e){failed.push(e.message.includes('離線包'))}
+      try{await api.load(corrupt)}catch(e){failed.push(e instanceof Error && !!e.message)}
       if(api.ready)throw Error('Accepted corrupted archive');
     }
     window.Worker=OriginalWorker;

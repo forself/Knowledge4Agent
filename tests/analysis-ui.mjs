@@ -56,7 +56,7 @@ const page = await ctx.newPage();
 page.setDefaultTimeout(30000);
 const report = {pass:false,channel,browser:browser.version(),offline:local,width,touch,model:!!pack,
   blocked:[],network:[],errors:[],cases:[],timingsMs:{}};
-const localPaths = ['','index.html','app.css','app.js','knowledge.js','model.js','vendor/bricks.js',
+const localPaths = ['','index.html','app.css','app.js','knowledge.js','model.js','models/catalog.js','models/panel.css','models/manager.js','models/panel.js','vendor/bricks.js',
   'vendor/theme.css','vendor/buttons.css','vendor/cards.css','vendor/palette.css','vendor/pdfjs.js','../portable/pdfjs.js'];
 const allowed = new Set(localPaths.map(name=>new URL(name,site).href));
 allowed.add(site.href.split('#')[0]);
@@ -124,7 +124,7 @@ try {
   const before = await privateStore();
   await ui('#files').setInputFiles(files);
   await waitCount(files.length);
-  for (const id of ['ask','modelLoad','qaCancel','modelUnload','askSubmit']) {
+  for (const id of ['ask','m4a-import','qaCancel','askSubmit']) {
     assert.equal(await ui('#'+id).getAttribute('data-bricks-mounted'),'BasicButton',id);
   }
   assert.equal(await ui('#category').getAttribute('data-bricks-mounted'),'Dropdown');
@@ -139,7 +139,7 @@ try {
   assert.equal(await card('lease.pdf').count(),1);
   await click('#ask');
   await ui('#qa[open]').waitFor();
-  assert.equal(await ui('#modelDownload').isVisible(),false);
+  assert.equal(await ui('#m4a-download').isVisible(),false);
   await ask(invoiceQuestion,'unsupported');
   assert.equal(await evidence.count(),0);
   await click('#qaClose');
@@ -212,16 +212,16 @@ try {
   await click('#readerClose');
   if(!await ui('#qa').isVisible()) await click('#ask');
   pass('retrieval-only question opens the right PDF page with a highlighted passage');
-  await ui('#modelPack').setInputFiles(invalidPack);
+  await ui('#m4a-file').setInputFiles(invalidPack);
   await state('error');
   assert.equal(await ready(),false);
   assert.ok((await ui('#qaStatus').innerText()).trim().length);
   pass('wrong ZIP rejected without loading executable code');
   if (pack) {
     const start = Date.now();
-    await ui('#modelPack').setInputFiles(pack,{timeout:120000});
+    await ui('#m4a-file').setInputFiles(pack,{timeout:120000});
     await state('loading',120000);
-    await ui('#qaProgress').waitFor();
+    await ui('#m4a-progress').waitFor();
     await state('ready',240000);
     report.timingsMs.load = Date.now()-start;
     assert.equal(await ready(),true);
@@ -245,12 +245,12 @@ try {
     await absent();
     assert.equal(await ready(),true);
     pass('model abstains when evidence is absent and clears prior citations');
-    await click('#modelUnload');
+    await click('#m4a-unload-llm');
     await page.waitForFunction(()=>!window.KnowledgeModel.ready);
     pass('unload releases the active model');
-    await ui('#modelPack').setInputFiles(pack,{timeout:120000});
+    await ui('#m4a-file').setInputFiles(pack,{timeout:120000});
     await state('loading',120000);
-    await click('#qaCancel');
+    await click('#m4a-cancel');
     await state('cancelled');
     assert.equal(await ready(),false);
     await ask('What is the monthly rent?','evidence');
@@ -271,7 +271,7 @@ try {
   await ui('body[data-ready=true][data-storage=memory]').waitFor();
   startup = false;
   await click('#ask');
-  const link = ui('#modelDownload');
+  const link = ui('#m4a-download');
   await link.waitFor();
   const download = new URL(await link.getAttribute('href'));
   assert.equal(download.origin,'https://github.com');

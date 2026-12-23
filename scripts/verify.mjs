@@ -32,13 +32,20 @@ console.log('Local paths, public Bricks controls, notices and offline entry chec
 const {createHash}=await import('node:crypto');
 const sha=file=>createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 const client=read('model.js');
-const pin=JSON.parse(client.match(/^  const pin = (\{.*\});$/m)[1]);
-assert.equal(client,read('scripts/model-client.js').replace('/* release pin */null',JSON.stringify(pin)));
+const pin=JSON.parse(read('scripts/legacy-pin.json'));
+execFileSync(process.execPath,['scripts/vendor-models.mjs','--check'],{stdio:'inherit'});
 assert.equal(pin.src,sha('scripts/inference.mjs'),'rebuild model pack');
 assert.equal(pin.licenses,sha('model-notices/sources.json'));
 assert.equal(pin.readme,sha('model-notices/README.md'));
 assert.equal(pin.chunks.length,Math.ceil(pin.bytes/pin.blockSize));
-assert.ok(pin.url.endsWith('/v'+JSON.parse(read('package.json')).version+'/Knowledge4Agent-Qwen.zip'));
+assert.ok(pin.url.endsWith('/v1.1.0/Knowledge4Agent-Qwen.zip'));
+assert.ok(read('models/catalog.js').includes(pin.sha256),'Legacy Qwen 1.1.0 ZIP compatibility');
+assert.ok(notices.includes('models/THIRD_PARTY_NOTICES.md'));
+for (const entry of ['catalog','manager','panel']) {
+  const src='src="models/'+entry+'.js"';
+  assert.ok(html.includes(src) && html.indexOf(src) < html.indexOf('src="model.js"'));
+  execFileSync(process.execPath,['--check','models/'+entry+'.js']);
+}
 assert.match(pin.sha256,/^[a-f\d]{64}$/);
 assert.equal(pin.modelSHA,'74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db');
 const included=JSON.parse(read('model-notices/sources.json'));

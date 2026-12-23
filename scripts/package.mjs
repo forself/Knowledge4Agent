@@ -7,9 +7,11 @@ import './verify.mjs';
 process.chdir(fileURLToPath(new URL('../',import.meta.url)));
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
 const files=['.gitignore','.gitattributes','.nojekyll','LICENSE','README.md','THIRD_PARTY_NOTICES.md','index.html','app.js','app.css','knowledge.js','model.js','package.json','package-lock.json'];
-for (const dir of ['scripts','tests','vendor','licenses','model-notices']) {
+for (const dir of ['scripts','tests','vendor','licenses','model-notices','models','models/model-notices']) {
   for(const entry of fs.readdirSync(dir,{withFileTypes:true})){
+    if (dir==='models' && entry.name==='model-notices' && entry.isDirectory()) continue;
     const name=dir+'/'+entry.name;
+    if(dir==='models' && entry.name==='LICENSE' && entry.isFile()){ files.push(name); continue; }
     assert.ok(entry.isFile() && /^[\w.-]+$/.test(entry.name) && /\.(?:js|css|json|txt|mjs|md)$/.test(entry.name),name);
     files.push(name);
   }
