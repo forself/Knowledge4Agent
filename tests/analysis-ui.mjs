@@ -124,7 +124,8 @@ try {
   const before = await privateStore();
   await ui('#files').setInputFiles(files);
   await waitCount(files.length);
-  for (const id of ['ask','m4a-import','qaCancel','askSubmit']) {
+  assert.equal(await ui('#m4a-import').count(),0,'Model panel mounts on first question');
+  for (const id of ['ask','qaCancel','askSubmit']) {
     assert.equal(await ui('#'+id).getAttribute('data-bricks-mounted'),'BasicButton',id);
   }
   assert.equal(await ui('#category').getAttribute('data-bricks-mounted'),'Dropdown');
@@ -139,6 +140,7 @@ try {
   assert.equal(await card('lease.pdf').count(),1);
   await click('#ask');
   await ui('#qa[open]').waitFor();
+  assert.equal(await ui('#m4a-import').getAttribute('data-bricks-mounted'),'BasicButton');
   assert.equal(await ui('#m4a-download').isVisible(),false);
   await ask(invoiceQuestion,'unsupported');
   assert.equal(await evidence.count(),0);

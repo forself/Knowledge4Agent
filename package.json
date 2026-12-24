@@ -1,6 +1,6 @@
 {
   "name": "knowledge4agent",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "private": true,
   "type": "module",
   "description": "Local PDF search, classification, similarity and offline retrieval-augmented question answering",
@@ -11,6 +11,7 @@
     "vendor:ui": "node scripts/build-ui.mjs",
     "verify": "node scripts/verify.mjs",
     "build": "node scripts/package.mjs",
+    "test:startup": "node tests/startup.mjs",
     "test:ui": "node tests/ui.mjs",
     "test": "npm run verify && npm run test:engine && npm run test:ui && npm run test:analysis && npm run test:providers",
     "test:engine": "node tests/engine.mjs && node tests/delegation.mjs",

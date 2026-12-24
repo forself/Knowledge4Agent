@@ -4,6 +4,10 @@
 
 瀏覽器端的個人文件知識庫。解壓縮後用桌面瀏覽器開啟 `index.html`，預設斷網即可使用。離線模式不需要 Node.js、帳號、API 金鑰或模型下載。手機請用支援完整資料夾的瀏覽器，系統預覽器可能無法載入相鄰的 JavaScript。原始檔案留在使用者裝置。選用外部問答服務時，確認後才將問題與引用片段送出。
 
+## 1.4.1 首頁載入
+
+首頁依 Bricks4Agent 按鈕與選單的尺寸預留空間。文件問答的模型面板及連線設定在首次開啟時才從本機套件載入，全部檔案皆包含在離線 ZIP。搜尋、分類、相似文件及原本的程式介面仍可直接使用。
+
 ## 1.4.0 由 Model4Agent 提供檢索與問答
 
 [Model4Agent 1.2.0](https://github.com/forself/Model4Agent) 統一提供文字檢索、分類、相似度、向量計算、重排、提問組合與回答核對。這些功能以[固定版本的瀏覽器檔案](models/SNAPSHOT.json)隨附。直接解壓使用，原有模型 ZIP 可繼續載入，無須另行下載模型管理中心。
@@ -130,6 +134,8 @@ Remove the id restriction to ask across the library. Use `npm run test:pack` wit
 ## Development
 
 Development and the optional loopback relay use Node 22+. The offline app runs without it. Run `npm ci`, `npm test`, `node tests/ui.mjs --edge --mobile` and `npm run build`. The tests use temporary browser profiles and synthetic files. `npm run test:providers` intercepts the local service requests with a test fixture and checks consent and privacy without provider accounts. The build verifies local files and license texts, assembles the ZIP, reads it back and checks every digest. To exercise the extracted version run `node tests/ui.mjs --root output/extracted-<hash>`. To test a hosted installation use `--url https://forself.github.io/Knowledge4Agent/`.
+
+Run `npm run test:startup -- --root output/extracted-<hash>` for local HTTP, a 350 ms delay on the application script and disconnected file loading. The test records first paint, readiness and layout shifts on desktop, tablet and phone viewports. It verifies that the Q&A controls load on first use and that the search form and footer stay in place during startup.
 
 To refresh components, check out the pinned Bricks4Agent and Pdf4Agent next to this repository, then run `npm run vendor:ui`. The exact source commit and asset digests are recorded in [vendor/sources.json](vendor/sources.json). Bricks4Agent supplies the interactive controls, including dialogs and file pickers. PDF.js is loaded when a PDF needs to be processed.
 
