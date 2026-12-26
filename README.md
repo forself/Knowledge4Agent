@@ -4,13 +4,25 @@
 
 瀏覽器端的個人文件知識庫。解壓縮後用桌面瀏覽器開啟 `index.html`，預設斷網即可使用。離線模式不需要 Node.js、帳號、API 金鑰或模型下載。手機請用支援完整資料夾的瀏覽器，系統預覽器可能無法載入相鄰的 JavaScript。原始檔案留在使用者裝置。選用外部問答服務時，確認後才將問題與引用片段送出。
 
+## 1.5.0 本機運算裝置
+
+「文件問答」沿用 Model4Agent 的 Bricks4Agent 下拉選單與進度提示。選擇運算裝置，再載入原版模型 ZIP。改變選擇只影響下次載入，同時使用的語言模型、向量模型與重排模型可以各自選擇裝置。已載入清單會顯示實際使用的裝置。
+
+| 運算模式 | 何時使用 |
+|---|---|
+| 自動（預設） | Qwen 0.5B 與 1.5B 在硬體支援 WebGPU 與 shader-f16 時嘗試加速。MiniLM 向量及 mMARCO 重排使用 CPU，避免短文頻繁搬移資料。 |
+| 優先使用 WebGPU | 可比較顯示卡與 CPU 的速度。部分算子仍由 CPU 執行。向量與排序分數可能略有差異。 |
+| 只使用 CPU | 記憶體有限、希望避開顯示卡初始化，或使用不支援 WebGPU 的裝置時適用。 |
+
+第一次啟動 GPU 可能較費時，連續問答較有機會受益。瀏覽器自行選擇顯示卡。離線 ZIP 已內含按需讀取的兩個加速檔，無需另行下載推論引擎。若硬體不支援、初始化失敗或運算中斷，會在本機以原模型重試 CPU。停止操作或遇到模型包驗證失敗時不會重試。切回 CPU 不會改用雲端服務。
+
 ## 1.4.1 首頁載入
 
 首頁依 Bricks4Agent 按鈕與選單的尺寸預留空間。文件問答的模型面板及連線設定在首次開啟時才從本機套件載入，全部檔案皆包含在離線 ZIP。搜尋、分類、相似文件及原本的程式介面仍可直接使用。
 
 ## 1.4.0 由 Model4Agent 提供檢索與問答
 
-[Model4Agent 1.2.0](https://github.com/forself/Model4Agent) 統一提供文字檢索、分類、相似度、向量計算、重排、提問組合與回答核對。這些功能以[固定版本的瀏覽器檔案](models/SNAPSHOT.json)隨附。直接解壓使用，原有模型 ZIP 可繼續載入，無須另行下載模型管理中心。
+[Model4Agent](https://github.com/forself/Model4Agent) 統一提供文字檢索、分類、相似度、向量計算、重排、提問組合與回答核對。這些功能以[固定版本的瀏覽器檔案](models/SNAPSHOT.json)隨附。直接解壓使用，原有模型 ZIP 可繼續載入，無須另行下載模型管理中心。
 
 Knowledge4Agent 負責文件與頁面文字匯入、本機儲存、備份、套用已確認的 OCR 字詞替換規則、使用者選定的查詢範圍與引用定位。提供給本機檢索引擎的索引資料只有識別碼、標題與逐頁原文。引擎不接觸資料庫、備份或原始檔案。外部服務只接收經使用者確認的請求。敏感模式禁止對外連線。
 
@@ -78,6 +90,12 @@ Knowledge4Agent 負責文件與頁面文字匯入、本機儲存、備份、套�
 
 預設使用瀏覽器本機模式。一般模式若選擇外部服務，請在送出前逐一檢視內容及接收端。儲存區以瀏覽器設定檔與來源隔離，同一來源的網頁可能讀到同一份資料。相同來源的兩個專案使用同名資料庫。`file://` 的儲存範圍由瀏覽器決定，換瀏覽器、重設網站資料、無痕模式、配額不足或不同來源都可能導致資料不可見。請定期將加密備份存放在其他位置。瀏覽器拒絕儲存時可在暫存區工作。敏感文件請使用可信裝置上的離線版本，不要在共用裝置啟用持久儲存。備份密碼僅保護匯出檔。
 
+## Local WebGPU inference
+
+Choose an execution mode before loading each original model ZIP. The default tries hardware WebGPU with shader-f16 for the two Qwen models and uses the CPU for the quantized MiniLM and mMARCO short-text workloads. Choose GPU preference to try mixed execution or CPU only to avoid GPU initialization. A new choice applies on the next load. The shared Model4Agent panel shows the active device for each role.
+
+The app ZIP includes local acceleration scripts loaded on demand. On incompatible browsers or failed GPU runs, the worker retries the same verified model on CPU. No request is forwarded to a remote service. Cancellation and model verification failures do not start another worker. GPU initialization has a cost, and device choice can affect latency, memory and numerical scores.
+
 ## Service modes and consent
 
 The default runs entirely in the browser and still supports direct offline opening of `index.html`. For optional Ollama, LM Studio, hosted API and hybrid generation, see [connection setup](models/CONNECT.md). The cloud mode uses local lexical retrieval. Hybrid mode can also use locally loaded embedding and ranking models. Only approve a request after reviewing the destination, selected model, prompt and excerpts. A new session defaults to one excerpt with a maximum of four. The original files and database stay in the browser. The selected passages may still contain private data. Cancelling after transmission cannot recall a request. Private sessions (`#private`) disable external connections and downloads. No provider API key belongs in the web interface.
@@ -127,6 +145,8 @@ async function analyze(db, id, question, files) {
 }
 ```
 
+With the Model4Agent 1.7.0 snapshot, pass `{backend:'auto'}`, `{backend:'gpu'}` or `{backend:'cpu'}` to `Model4Agent.load`. Read `Model4Agent.backend(kind)` for `llm`, `embedding` or `reranker`. The legacy `KnowledgeModel.load` forwards the same options and `KnowledgeModel.backend` reports the LLM state. Only model metadata is returned.
+
 Only optional Q&A retrieval uses the neural encoders. The lexically strongest scoped pages enter an eleven-excerpt pool first. Additional pages can enter when slots are available. A passage with weak lexical coverage must pass thresholds for each loaded model. With the current packs, the minimum cosine is 0.48 and the minimum ranking logit is 0 alone or −2 when supported by the embedding. The final score averages the lexical score and any available cosine and sigmoid-scaled logit scores. The first four distinct pages are returned at most. These thresholds are heuristic and may miss relevant passages or surface irrelevant ones.
 
 Remove the id restriction to ask across the library. Use `npm run test:pack` with the verified ZIP in dist/ for full model tests. Model4Agent now owns model packaging and inference. The shared retrieval index reads only identifiers, titles and page text. Knowledge4Agent retains data storage, scope, privacy checks and page navigation. A same-origin classic script using knowledge.js alone can load the sibling retrieval runtime when first requested. To refresh [the model manager snapshot](models/SNAPSHOT.json), use `npm run vendor:models` with a clean, committed Model4Agent checkout next to this repository. Run `npm run test:models` with the extra ZIPs in its dist/ directory.
@@ -136,6 +156,8 @@ Remove the id restriction to ask across the library. Use `npm run test:pack` wit
 Development and the optional loopback relay use Node 22+. The offline app runs without it. Run `npm ci`, `npm test`, `node tests/ui.mjs --edge --mobile` and `npm run build`. The tests use temporary browser profiles and synthetic files. `npm run test:providers` intercepts the local service requests with a test fixture and checks consent and privacy without provider accounts. The build verifies local files and license texts, assembles the ZIP, reads it back and checks every digest. To exercise the extracted version run `node tests/ui.mjs --root output/extracted-<hash>`. To test a hosted installation use `--url https://forself.github.io/Knowledge4Agent/`.
 
 Run `npm run test:startup -- --root output/extracted-<hash>` for local HTTP, a 350 ms delay on the application script and disconnected file loading. The test records first paint, readiness and layout shifts on desktop, tablet and phone viewports. It verifies that the Q&A controls load on first use and that the search form and footer stay in place during startup.
+
+Run `npm run test:gpu -- --root output/extracted-<hash>` with the four original ZIPs in the sibling Model4Agent dist directory (or use `--packs <directory>`). This exercises the Bricks controls, lazy loading and CPU fallback against verified local models. For a real hardware run, add `--hardware` on a computer whose browser supports WebGPU.
 
 To refresh components, check out the pinned Bricks4Agent and Pdf4Agent next to this repository, then run `npm run vendor:ui`. The exact source commit and asset digests are recorded in [vendor/sources.json](vendor/sources.json). Bricks4Agent supplies the interactive controls, including dialogs and file pickers. PDF.js is loaded when a PDF needs to be processed.
 

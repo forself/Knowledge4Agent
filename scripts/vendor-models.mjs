@@ -11,11 +11,14 @@ const base='models';
 const snapshot='SNAPSHOT.json';
 const source='https://github.com/forself/Model4Agent';
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
-const required=['retrieval.js','catalog.js','manager.js','panel.js','panel.css','providers.js','connection.js','connection.css',
-  'bridge.html','bridge.js','relay.mjs','CONNECT.md','LICENSE','THIRD_PARTY_NOTICES.md'];
-const notices=['model-notices'];
+const required=['retrieval.js','catalog.js','manager.js','semantic-accelerator.js','qwen-accelerator.js','panel.js','panel.css','providers.js','connection.js','connection.css',
+  'bridge.html','bridge.js','relay.mjs','CONNECT.md','LICENSE','THIRD_PARTY_NOTICES.md',
+  // Preserve relative references in the original upstream notice, without including vision code or models.
+  'licenses/Bricks4Agent-MIT.txt','licenses/Apache-2.0.txt','vision/NOTICES.md'];
+const notices=['model-notices','vision/licenses'];
 const files=(dir,folder)=>fs.readdirSync(path.join(dir,folder),{withFileTypes:true}).map(entry=>{
   assert.ok(entry.isFile() && /^[\w.-]+$/.test(entry.name),entry.name);
+  if(folder==='vision/licenses') assert.ok(entry.name.endsWith('.txt'));
   return folder+'/'+entry.name;
 });
 if (!process.argv.includes('--check')) {
@@ -37,11 +40,18 @@ if (!process.argv.includes('--check')) {
 const pin=JSON.parse(fs.readFileSync(path.join(base,snapshot)));
 assert.equal(pin.source,source);
 assert.match(pin.commit,/^[a-f0-9]{40}$/);
-assert.equal(pin.version,'1.2.0');
+assert.equal(pin.version,'1.7.0');
+const manager=fs.readFileSync(path.join(base,'manager.js'),'utf8');
+assert.equal(manager.match(/version:\s*['"]([\d.]+)['"]/)[1],pin.version);
 const expected=[...required,...notices.flatMap(folder=>files(base,folder))].sort();
 assert.deepEqual(Object.keys(pin.entries),expected);
-assert.deepEqual(fs.readdirSync(base).sort(),[...required,...notices,snapshot].sort());
-for (const file of required.concat('model-notices/README.md','model-notices/sources.json')) {
+const actual=fs.readdirSync(base,{recursive:true,withFileTypes:true}).filter(e=>!e.isDirectory()).map(e=>{
+  assert.ok(e.isFile(),e.name);
+  return path.relative(base,path.join(e.parentPath,e.name)).split(path.sep).join('/');
+});
+assert.deepEqual(actual.sort(),[...expected,snapshot].sort());
+for (const file of required.concat('model-notices/README.md','model-notices/sources.json','model-notices/origins.json',
+  ...['ort-MIT.txt','ort-ThirdPartyNotices.txt','tokenizers.txt','Apache-2.0.txt','unicode.txt','llama.cpp.txt','wllama-MIT.txt'].map(n=>'model-notices/'+n))) {
   assert.ok(pin.entries[file],file);
 }
 for (const [name,sha] of Object.entries(pin.entries)) {

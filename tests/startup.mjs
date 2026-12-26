@@ -51,6 +51,8 @@ for(const [channel,width,height] of [['chrome',1440,900],['msedge',1024,768],['c
   const page=await context.newPage(),errors=[],unexpected=[];
   page.on('pageerror',e=>errors.push(e.message));
   page.on('request',r=>{if(/^https?:/.test(r.url())&&(offline||!r.url().startsWith(remote)))unexpected.push(r.resourceType())});
+  const accelerators=[];
+  page.on('request',r=>{if(/-accelerator\.js(?:[?#]|$)/.test(r.url()))accelerators.push(r.url())});
   await page.addInitScript(probe);
   await page.goto(url);await page.waitForSelector('body[data-ready=true]');await page.waitForTimeout(450);
   const result=await page.evaluate(()=>window.summary());
@@ -70,6 +72,8 @@ for(const [channel,width,height] of [['chrome',1440,900],['msedge',1024,768],['c
   await page.locator('#ask').click();
   await page.locator('#qa[open] #m4a-import').waitFor();
   assert.equal(await page.locator('#m4a-import').getAttribute('data-bricks-mounted'),'BasicButton');
+  assert.equal(await page.locator('#m4a-compute').getAttribute('data-bricks-mounted'),'Dropdown');
+  assert.deepEqual(accelerators,[],'Do not initialize accelerators until a model needs them');
   await page.locator('#qaClose').click();
   await context.close();
  }

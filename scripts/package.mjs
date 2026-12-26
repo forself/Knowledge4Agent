@@ -7,11 +7,12 @@ import './verify.mjs';
 process.chdir(fileURLToPath(new URL('../',import.meta.url)));
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
 const files=['.gitignore','.gitattributes','.nojekyll','LICENSE','README.md','THIRD_PARTY_NOTICES.md','index.html','app.js','app.css','knowledge.js','model.js','package.json','package-lock.json'];
-for (const dir of ['scripts','tests','vendor','licenses','models','models/model-notices']) {
+// The verifier has checked each file and the exact contents of models/.
+const modelFiles=Object.keys(JSON.parse(fs.readFileSync('models/SNAPSHOT.json')).entries);
+files.push('models/SNAPSHOT.json', ...modelFiles.map(f=>'models/'+f));
+for (const dir of ['scripts','tests','vendor','licenses']) {
   for(const entry of fs.readdirSync(dir,{withFileTypes:true})){
-    if (dir==='models' && entry.name==='model-notices' && entry.isDirectory()) continue;
     const name=dir+'/'+entry.name;
-    if(dir==='models' && entry.name==='LICENSE' && entry.isFile()){ files.push(name); continue; }
     assert.ok(entry.isFile() && /^[\w.-]+$/.test(entry.name) && /\.(?:js|css|json|txt|mjs|md|html)$/.test(entry.name),name);
     files.push(name);
   }

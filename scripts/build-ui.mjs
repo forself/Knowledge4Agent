@@ -9,7 +9,7 @@ import {createRequire} from 'node:module';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 process.chdir(root);
-const pin = '0420b3d591e5db1d57f0452f74f56726f21326d0';
+const pin = '4bedb0b9cd8443a9666b8565d7e87f34af1d1be8';
 const pdfHash = '9d6bc190d2a458fad487a7da46b69b862b763ae750134c7c05a2cff1de6e3863';
 const lock = 'vendor/sources.json';
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -31,7 +31,7 @@ const ui = path.join(bricks, 'packages/javascript/browser/ui_components');
 const esbuild = require(require.resolve('esbuild', { paths: [root, pdf] }));
 if (esbuild.version !== '0.28.2') throw Error('Require esbuild 0.28.2');
 const git = (...args) => execFileSync('git', ['-C', bricks, ...args], {encoding:'utf8'}).trim();
-if (git('rev-parse','HEAD') !== pin || git('status','--porcelain','--','packages/javascript/browser/ui_components'))
+if (git('rev-parse','HEAD') !== pin || git('status','--porcelain','--','packages/javascript/browser/ui_components','LICENSE','licenses/Apache-2.0.txt'))
   throw Error('Require clean Bricks4Agent UI at ' + pin);
 
 const components = ['BasicButton','TextInput','TextArea','Dropdown','FileInput','FeatureCard','NativeDialog','Progress','Icon'];
@@ -54,6 +54,8 @@ for (const folder of ['cmaps','iccs','standard_fonts','wasm']) {
     output('licenses/' + folder + '-' + name + '.txt', fs.readFileSync(path.join(dir,name)));
   }
 }
+output('licenses/Apache-2.0.txt', fs.readFileSync(path.join(bricks,'licenses','Apache-2.0.txt')));
+output('licenses/Bricks4Agent-MIT.txt', fs.readFileSync(path.join(bricks,'LICENSE')));
 output('licenses/Pdf4Agent-MIT.txt', fs.readFileSync(path.join(pdf,'LICENSE')));
 for (const [name, src] of Object.entries({
   'palette':'palette.css', 'theme':'theme.css',

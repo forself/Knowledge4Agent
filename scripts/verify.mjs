@@ -9,6 +9,9 @@ execFileSync(process.execPath,['scripts/build-ui.mjs','--check'],{stdio:'inherit
 const lock=JSON.parse(read('vendor/sources.json'));
 assert.ok(lock.bricks.components.includes('FeatureCard'));
 assert.ok(lock.bricks.components.includes('NativeDialog'));
+assert.ok(lock.bricks.components.includes('Dropdown'));
+assert.match(read('licenses/Apache-2.0.txt'),/Apache License/);
+assert.match(read('licenses/Bricks4Agent-MIT.txt'),/Bricks4Agent contributors/);
 assert.match(lock.bricks.commit,/^[0-9a-f]{40}$/);
 assert.match(read('LICENSE'),/MIT License/);
 const notices=read('THIRD_PARTY_NOTICES.md');
@@ -67,6 +70,21 @@ for(const f of ['Qwen-Apache-2.0.txt','llama.cpp.txt','wllama-MIT.txt','esbuild-
 for(const [path,meta] of Object.entries(included))assert.equal(sha('models/model-notices/'+path),meta.sha256,path);
 assert.ok(read('models/model-notices/Qwen-original.md').includes('授權')&&read('models/model-notices/Qwen-original.md').includes('licensing'));
 assert.ok(notices.includes('models/model-notices/README.md'));
+for(const name of ['Apache-2.0.txt','Google Material Design Icons','Bricks4Agent-MIT.txt','ort-MIT.txt','ort-ThirdPartyNotices.txt','tokenizers.txt','unicode.txt','llama.cpp.txt','wllama-MIT.txt']) {
+  assert.ok(notices.includes(name),name);
+}
+// All relative attribution links in the unmodified Model4Agent notice must work in an offline ZIP.
+for (const [,link] of read('models/THIRD_PARTY_NOTICES.md').matchAll(/\]\(([^)]+)\)/g)) {
+  if (!link.startsWith('https://')) assert.ok(fs.existsSync('models/'+link),link);
+}
+for(const file of ['Bricks4Agent-MIT.txt','Apache-2.0.txt'])assert.equal(sha('licenses/'+file),sha('models/licenses/'+file),file);
+assert.ok(notices.includes('WebGPU 加速') && notices.includes('WebGPU acceleration'));
+for(const file of ['qwen-accelerator.js','semantic-accelerator.js']){
+  assert.ok(!html.includes(file),'Do not load '+file+' at startup');
+  const bytes=fs.readFileSync('models/'+file);
+  const sri='sha256-'+createHash('sha256').update(bytes).digest('base64');
+  assert.ok(read('models/manager.js').includes(sri),'Missing acceleration integrity pin for '+file);
+}
 assert.equal(html.split('src="model.js"').length,2);
 assert.ok(html.indexOf('src="model.js"')<html.indexOf('src="app.js"'));
 execFileSync(process.execPath,['--check','model.js']);

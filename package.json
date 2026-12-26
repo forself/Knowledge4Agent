@@ -1,6 +1,6 @@
 {
   "name": "knowledge4agent",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "private": true,
   "type": "module",
   "description": "Local PDF search, classification, similarity and offline retrieval-augmented question answering",
@@ -17,6 +17,7 @@
     "test:engine": "node tests/engine.mjs && node tests/delegation.mjs",
     "test:analysis": "node tests/insights.mjs && node tests/retrieval.mjs && node tests/analysis-ui.mjs",
     "test:providers": "node tests/providers-ui.mjs",
+    "test:gpu": "node tests/webgpu.mjs",
     "test:models": "node tests/model-ui.mjs",
     "test:pack": "node tests/model-pack.mjs && node tests/analysis-ui.mjs --pack dist/Knowledge4Agent-Qwen.zip"
   },
