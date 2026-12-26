@@ -6,7 +6,7 @@ import {chromium} from 'playwright';
 import '../knowledge.js';
 
 const api = globalThis.Knowledge4Agent;
-assert.equal(api.version, '1.5.0');
+assert.equal(api.version, '1.5.1');
 const db = await api.open();
 assert.equal(db.persistent, false);
 const raw = Uint8Array.of(0, 1, 2, 255, 128, 41);

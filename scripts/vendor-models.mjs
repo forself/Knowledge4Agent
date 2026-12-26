@@ -40,7 +40,7 @@ if (!process.argv.includes('--check')) {
 const pin=JSON.parse(fs.readFileSync(path.join(base,snapshot)));
 assert.equal(pin.source,source);
 assert.match(pin.commit,/^[a-f0-9]{40}$/);
-assert.equal(pin.version,'1.7.0');
+assert.equal(pin.version,'1.7.1');
 const manager=fs.readFileSync(path.join(base,'manager.js'),'utf8');
 assert.equal(manager.match(/version:\s*['"]([\d.]+)['"]/)[1],pin.version);
 const expected=[...required,...notices.flatMap(folder=>files(base,folder))].sort();
