@@ -4,6 +4,12 @@
 
 瀏覽器端的個人文件知識庫。解壓縮後用桌面瀏覽器開啟 `index.html`，預設斷網即可使用。離線模式不需要 Node.js、帳號、API 金鑰或模型下載。手機請用支援完整資料夾的瀏覽器，系統預覽器可能無法載入相鄰的 JavaScript。原始檔案留在使用者裝置。選用外部問答服務時，確認後才將問題與引用片段送出。
 
+## 1.5.2 本機模型載入
+
+本版引用 Model4Agent 1.7.2。兩款 Qwen、MiniLM 和 mMARCO 的線上加速檔都會在載入錯誤時等候 350 毫秒，以同一網址及相同的完整性指紋再試一次。無法啟動 WebGPU 或運算中斷就改用 CPU。直接開啟離線檔案時不會改向外站補抓。透過 Model4Agent.backend(kind) 可檢視 resourceRetried、reason 和可選的 detail 固定代碼。
+
+向 Ollama 或 LM Studio 查詢模型清單時，暫時性連線失敗可再讀取一次。傳送問題與文件仍需先確認，任何推論請求都不會自動重送。敏感模式維持禁止外傳。
+
 ## 1.5.1 第一次載入 WebGPU
 
 透過網站首次啟用 GPU 時，若加速資源載入失敗，Model4Agent 會向同一來源再讀取一次。兩次均要求相同的 SHA-256 完整性驗證。若仍無法使用、解壓或驗證失敗、初始化逾時，會改在 CPU 上運算。直接開啟 `index.html` 的離線版只讀取本機檔案，遇到錯誤不會發出網站請求。取消載入與模型 ZIP 校驗失敗皆不會重試。
@@ -151,7 +157,7 @@ async function analyze(db, id, question, files) {
 }
 ```
 
-With the Model4Agent 1.7.1 snapshot, pass `{backend:'auto'}`, `{backend:'gpu'}` or `{backend:'cpu'}` to `Model4Agent.load`. Read `Model4Agent.backend(kind)` for `llm`, `embedding` or `reranker`. The legacy `KnowledgeModel.load` forwards the same options and `KnowledgeModel.backend` reports the LLM state. Only model metadata is returned.
+With the Model4Agent 1.7.2 snapshot, pass `{backend:'auto'}`, `{backend:'gpu'}` or `{backend:'cpu'}` to `Model4Agent.load`. Read `Model4Agent.backend(kind)` for `llm`, `embedding` or `reranker`. The legacy `KnowledgeModel.load` forwards the same options and `KnowledgeModel.backend` reports the LLM state. Only model metadata is returned.
 
 Only optional Q&A retrieval uses the neural encoders. The lexically strongest scoped pages enter an eleven-excerpt pool first. Additional pages can enter when slots are available. A passage with weak lexical coverage must pass thresholds for each loaded model. With the current packs, the minimum cosine is 0.48 and the minimum ranking logit is 0 alone or −2 when supported by the embedding. The final score averages the lexical score and any available cosine and sigmoid-scaled logit scores. The first four distinct pages are returned at most. These thresholds are heuristic and may miss relevant passages or surface irrelevant ones.
 
